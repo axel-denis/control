@@ -26,8 +26,15 @@ in
       };
 
       dbIsHdd = mkEnableOption ''
-        Enable if `paths.database`points to an HDD drive.
+        Enable if `paths.database` points to an HDD drive.
       '';
+
+      updatePostgres = mkOption {
+        type = types.bool;
+        default = true;
+        defaultText = "Uses the postgres image to switch from Immich v3 to Immich v4. Can be disabled after one usage.";
+        description = "Uses the postgres image to switch from Immich v3 to Immich v4. Can be disabled after one usage.";
+      };
 
       paths = {
         default = helpers.mkInheritedPathOption {
@@ -49,6 +56,13 @@ in
           parent = cfg.paths.default;
           defaultSubpath = "uploads";
           description = "Path for Immich uploads (pictures).";
+        };
+
+        cache = helpers.mkInheritedPathOption {
+          parentName = "paths.default";
+          parent = cfg.paths.default;
+          defaultSubpath = "cache";
+          description = "Path for Immich cache.";
         };
 
         machineLearning = helpers.mkInheritedPathOption {
@@ -73,9 +87,10 @@ in
           DB_USERNAME = "postgres";
           DB_DATABASE_NAME = "immich";
           DB_PASSWORD = cfg.dbPassword;
-          IMMICH_VERSION = cfg.version;
+          IMMICH_VERSION = "v4";
         };
         volumes = [
+          "${cfg.paths.cache}:/cache"
           "${cfg.paths.uploads}:/data"
           "/etc/localtime:/etc/localtime:ro"
         ];
@@ -91,7 +106,7 @@ in
           DB_USERNAME = "postgres";
           DB_DATABASE_NAME = "immich";
           DB_PASSWORD = cfg.dbPassword;
-          IMMICH_VERSION = cfg.version;
+          IMMICH_VERSION = "v4";
         };
         volumes = [ "${cfg.paths.machineLearning}:/cache" ];
         extraOptions = [
@@ -109,7 +124,11 @@ in
       };
 
       database = {
-        image = "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:41eacbe83eca995561fe43814fd4891e16e39632806253848efaf04d3c8a8b84";
+        image =
+          if (cfg.updatePostgres) then
+            "ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade"
+          else
+            "ghcr.io/immich-app/postgres:19-vectorchord1.5.0";
         environment = {
           POSTGRES_PASSWORD = cfg.dbPassword;
           POSTGRES_USER = "postgres";
@@ -129,5 +148,11 @@ in
       networkName = "immich-net";
       dockerCli = "${config.virtualisation.docker.package}/bin/docker";
     };
+
+    warnings = (
+      optionals (cfg.updatePostgres) [
+        "After one reboot to Immich v4, you can disable control.immich.updatePostgres."
+      ]
+    );
   };
 }
