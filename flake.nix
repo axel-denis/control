@@ -37,6 +37,7 @@
         prowlarr = mkModule ./modules/prowlarr.nix;
         radarr = mkModule ./modules/radarr.nix;
         arr-stack = mkModule ./modules/arr-stack.nix;
+        project-nomad = mkModule ./modules/project-nomad.nix;
 
         default = { lib, ... }: {
           imports = [
@@ -59,6 +60,7 @@
             self.nixosModules.prowlarr
             self.nixosModules.radarr
             self.nixosModules.arr-stack
+            self.nixosModules.project-nomad
           ];
 
           options.control = {
